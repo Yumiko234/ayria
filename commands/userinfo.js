@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -10,6 +10,9 @@ module.exports = {
                 .setDescription('L\'utilisateur dont vous voulez voir les infos (facultatif)')
                 .setRequired(false)),
     async execute(interaction) {
+        // Discord exige une réponse en 3 s : on diffère avant les appels à l'API
+        await interaction.deferReply();
+
         const targetUser = interaction.options.getUser('utilisateur') || interaction.user;
         let targetMember = interaction.guild.members.cache.get(targetUser.id);
 
@@ -17,7 +20,7 @@ module.exports = {
             try {
                 targetMember = await interaction.guild.members.fetch(targetUser.id);
             } catch (error) {
-                return await interaction.reply({ content: 'Impossible de récupérer les membres.', flags: [MessageFlags.Ephemeral] });
+                return await interaction.editReply({ content: 'Ce membre est introuvable sur le serveur.' });
             }
         }
 
