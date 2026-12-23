@@ -40,6 +40,7 @@ const {
 
 const { handleMessage } = require('./events/xpManager');
 const { handleCounting } = require('./events/countingManager');
+const inviteTracker = require('./utils/inviteTracker');
 
 // ─── Client Discord ───────────────────────────────────────────────────────────
 const client = new Client({
@@ -49,6 +50,7 @@ const client = new Client({
     GatewayIntentBits.MessageContent,
     GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildModeration,
+    GatewayIntentBits.GuildInvites, // 📨 suivi des invitations
     GatewayIntentBits.DirectMessages, // 📩 tickets par MP
   ],
   partials: [Partials.Channel, Partials.Message], // 📩 requis pour recevoir les MP (salons DM non mis en cache)
@@ -141,6 +143,7 @@ client.once('ready', () => {
   console.log(`✅ Connecté en tant que ${client.user.tag}`);
   loadCommands();
   registerSlashCommands();
+  inviteTracker.init(client).catch(err => console.error('[Invites] Initialisation :', err.message));
   client.user.setPresence({
     activities: [{ name: 'Mon créateur @yumiko0001', type: 3 }],
     status: 'online',
@@ -381,7 +384,14 @@ client.on('messageUpdate', async (oldMessage, newMessage) => {
 });
 
 // ─── Arrivée / départ de membres ─────────────────────────────────────────────
+client.on('inviteCreate', inviteTracker.onInviteCreate);
+client.on('inviteDelete', inviteTracker.onInviteDelete);
+client.on('guildCreate', guild => inviteTracker.primeGuild(guild));
+
 client.on('guildMemberAdd', async member => {
+  // Lancé sans attendre pour ne pas retarder le raidmode
+  const tracking = inviteTracker.trackJoin(member).catch(() => null);
+
   if (client.raidmode) {
     try {
       const dmEmbed = new EmbedBuilder()
@@ -403,10 +413,20 @@ client.on('guildMemberAdd', async member => {
   }
 
   const embed = buildMemberJoinEmbed(member);
+  const invite = await tracking;
+  if (invite) {
+    embed.addFields({
+      name: 'Invité par',
+      value: invite.inviterId ? `<@${invite.inviterId}> (\`${invite.code}\`)`
+        : invite.source === 'vanity' ? 'Lien personnalisé' : 'Inconnu',
+      inline: true,
+    });
+  }
   await sendLog(member.guild, LOG_TYPES.MEMBER, embed);
 });
 
 client.on('guildMemberRemove', async member => {
+  inviteTracker.trackLeave(member).catch(() => {});
   const embed = buildMemberLeaveEmbed(member);
   await sendLog(member.guild, LOG_TYPES.MEMBER, embed);
 });
