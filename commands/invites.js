@@ -10,14 +10,14 @@ module.exports = {
     .setName('invites')
     .setDescription('Suivi des invitations')
     .addSubcommand(s => s.setName('stats').setDescription('Totaux d\'invitations d\'un membre')
-      .addUserOption(o => o.setName('membre').setDescription('Membre (toi par dÃ©faut)')))
-    .addSubcommand(s => s.setName('liste').setDescription('Qui un membre a invitÃ©')
-      .addUserOption(o => o.setName('membre').setDescription('Membre (toi par dÃ©faut)'))
-      .addStringOption(o => o.setName('filtre').setDescription('PrÃ©sents ou partis')
-        .addChoices({ name: 'PrÃ©sents', value: 'present' }, { name: 'Partis', value: 'left' }))
-      .addIntegerOption(o => o.setName('page').setDescription('NumÃ©ro de page').setMinValue(1)))
-    .addSubcommand(s => s.setName('qui').setDescription('Qui a invitÃ© ce membre')
-      .addUserOption(o => o.setName('membre').setDescription('Membre recherchÃ©').setRequired(true)))
+      .addUserOption(o => o.setName('membre').setDescription('Membre (toi par défaut)')))
+    .addSubcommand(s => s.setName('liste').setDescription('Qui un membre a invité')
+      .addUserOption(o => o.setName('membre').setDescription('Membre (toi par défaut)'))
+      .addStringOption(o => o.setName('filtre').setDescription('Présents ou partis')
+        .addChoices({ name: 'Présents', value: 'present' }, { name: 'Partis', value: 'left' }))
+      .addIntegerOption(o => o.setName('page').setDescription('Numéro de page').setMinValue(1)))
+    .addSubcommand(s => s.setName('qui').setDescription('Qui a invité ce membre')
+      .addUserOption(o => o.setName('membre').setDescription('Membre recherché').setRequired(true)))
     .addSubcommand(s => s.setName('classement').setDescription('Top 10 des inviteurs')),
 
   async execute(interaction) {
@@ -34,11 +34,11 @@ module.exports = {
       const rows = await T.fetchRows(db, guildId, q => q.eq('user_id', user.id));
       const lines = rows.slice(-10).reverse().map(r => {
         const by = r.inviter_id ? `<@${r.inviter_id}> (\`${r.code}\`)`
-          : r.source === 'vanity' ? 'le lien personnalisÃ© du serveur' : 'une invitation inconnue';
-        return `â€¢ ArrivÃ© le ${ts(r.joined_at)} via ${by} â€” ${r.left_at ? `parti le ${ts(r.left_at)}` : '**prÃ©sent**'}`;
+          : r.source === 'vanity' ? 'le lien personnalisé du serveur' : 'une invitation inconnue';
+        return `• Arrivé le ${ts(r.joined_at)} via ${by} — ${r.left_at ? `parti le ${ts(r.left_at)}` : '**présent**'}`;
       });
-      embed.setTitle(`ðŸ”Ž ArrivÃ©es de ${user.username}`)
-        .setDescription(lines.join('\n') || 'Aucune arrivÃ©e enregistrÃ©e (antÃ©rieure au suivi ?).');
+      embed.setTitle(`🔎 Arrivées de ${user.username}`)
+        .setDescription(lines.join('\n') || 'Aucune arrivée enregistrée (antérieure au suivi ?).');
       return interaction.editReply({ embeds: [embed] });
     }
 
@@ -48,9 +48,9 @@ module.exports = {
         .map(([id, invited]) => ({ id, ...T.summarize(invited) }))
         .sort((a, b) => b.present - a.present || b.total - a.total)
         .slice(0, 10);
-      embed.setTitle('ðŸ† Classement des inviteurs').setDescription(
-        top.map((s, i) => `**${i + 1}.** <@${s.id}> â€” **${s.present}** prÃ©sents Â· ${s.total} au total Â· ${s.left} partis`)
-          .join('\n') || 'Aucune invitation enregistrÃ©e.');
+      embed.setTitle('🏆 Classement des inviteurs').setDescription(
+        top.map((s, i) => `**${i + 1}.** <@${s.id}> — **${s.present}** présents · ${s.total} au total · ${s.left} partis`)
+          .join('\n') || 'Aucune invitation enregistrée.');
       return interaction.editReply({ embeds: [embed] });
     }
 
@@ -59,9 +59,9 @@ module.exports = {
 
     if (sub === 'stats') {
       const s = T.summarize(invited);
-      embed.setTitle(`ðŸ“¨ Invitations de ${user.username}`).addFields(
+      embed.setTitle(`📨 Invitations de ${user.username}`).addFields(
         { name: 'Total', value: `${s.total}`, inline: true },
-        { name: 'PrÃ©sents', value: `${s.present}`, inline: true },
+        { name: 'Présents', value: `${s.present}`, inline: true },
         { name: 'Partis', value: `${s.left}`, inline: true },
         { name: 'Retours', value: `${s.returns}`, inline: true },
       );
@@ -75,11 +75,11 @@ module.exports = {
     const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
     const page = Math.min(interaction.options.getInteger('page') ?? 1, pages);
     const lines = list.slice((page - 1) * PER_PAGE, page * PER_PAGE).map(r =>
-      `${r.left_at ? 'ðŸ”´' : 'ðŸŸ¢'} <@${r.user_id}> â€” arrivÃ© le ${ts(r.joined_at)}${r.left_at ? `, parti le ${ts(r.left_at)}` : ''}`);
+      `${r.left_at ? '🔴' : '🟢'} <@${r.user_id}> — arrivé le ${ts(r.joined_at)}${r.left_at ? `, parti le ${ts(r.left_at)}` : ''}`);
 
-    embed.setTitle(`ðŸ‘¥ InvitÃ©s par ${user.username}`)
-      .setDescription(lines.join('\n') || 'Personne Ã  afficher.')
-      .setFooter({ text: `Page ${page}/${pages} â€¢ ${list.length} personne(s)` });
+    embed.setTitle(`👥 Invités par ${user.username}`)
+      .setDescription(lines.join('\n') || 'Personne à afficher.')
+      .setFooter({ text: `Page ${page}/${pages} • ${list.length} personne(s)` });
     return interaction.editReply({ embeds: [embed] });
   },
 };
