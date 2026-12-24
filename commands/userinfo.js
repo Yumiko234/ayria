@@ -31,9 +31,10 @@ module.exports = {
         if (flags.includes('HypeSquadOnlineHouse2')) hypesquadEmoji = "<:HPBrillance:1567088861702787122> ";
         if (flags.includes('HypeSquadOnlineHouse3')) hypesquadEmoji = "<:HPBalance:1567088895924117635> ";
 
-        // --- Gestion des Rôles (Mentions) ---
+        // --- Gestion des Rôles (Mentions, triés du plus élevé au moins élevé) ---
         const roles = targetMember.roles.cache
             .filter(role => role.name !== '@everyone')
+            .sort((a, b) => b.position - a.position)
             .map(role => `<@&${role.id}>`)
             .join(', ') || 'Aucun rôle';
 
