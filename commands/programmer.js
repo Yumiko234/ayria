@@ -3,6 +3,7 @@ const {
   ModalBuilder, ActionRowBuilder, TextInputBuilder, TextInputStyle,
 } = require('discord.js');
 const { hasAnyRole, ADMIN_ROLES } = require('../utils/permissions');
+const { mentionsFor } = require('../utils/mentions');
 const { parseParis } = require('../utils/parisTime');
 
 const DEFAULT_COLOR = 0x8FA382;
@@ -50,7 +51,12 @@ async function create(interaction) {
 
   await modal.deferReply({ flags: EPHEMERAL });
   const value = id => (useEmbed || id === 'content' ? modal.fields.getTextInputValue(id).trim() : '');
-  const content = value('content') || null;
+  const role = opt.getRole('mention');
+  // Le rôle @everyone a le même identifiant que le serveur
+  const tag = role && (role.id === interaction.guild.id ? '@everyone' : `<@&${role.id}>`);
+  const content = [tag, value('content')].filter(Boolean).join('\n') || null;
+  if (content?.length > 2000) return modal.editReply('❌ Message trop long avec la mention.');
+  const allowed = mentionsFor(interaction.member, channel, content ?? '');
 
   let embed = null;
   if (useEmbed) {
@@ -75,6 +81,7 @@ async function create(interaction) {
     author_id: interaction.user.id,
     content,
     embed,
+    allowed_mentions: allowed,
     send_at: sendAt.toISOString(),
   }).select('id').single();
 
@@ -129,7 +136,8 @@ module.exports = {
         .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setRequired(true))
       .addStringOption(o => o.setName('date').setDescription('JJ/MM/AAAA').setRequired(true))
       .addStringOption(o => o.setName('heure').setDescription('HH:MM (heure de Paris)').setRequired(true))
-      .addBooleanOption(o => o.setName('embed').setDescription('Envoyer sous forme d\'embed')))
+      .addBooleanOption(o => o.setName('embed').setDescription('Envoyer sous forme d\'embed'))
+      .addRoleOption(o => o.setName('mention').setDescription('Rôle à notifier')))
     .addSubcommand(s => s.setName('liste').setDescription('Voir les messages en attente'))
     .addSubcommand(s => s.setName('annuler').setDescription('Annuler un message')
       .addIntegerOption(o => o.setName('id').setDescription('Identifiant du message').setRequired(true))),

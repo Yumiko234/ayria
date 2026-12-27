@@ -1,3 +1,4 @@
+const { mentionsFor } = require('../utils/mentions');
 const { SlashCommandBuilder, PermissionFlagsBits, ChannelType, MessageFlags, EmbedBuilder } = require('discord.js');
 
 module.exports = {
@@ -31,16 +32,7 @@ module.exports = {
     const targetChannel = interaction.options.getChannel('salon') || interaction.channel;
 
     // Le bot ne doit pas notifier ce que l'auteur n'a pas le droit de notifier
-    const canMentionAll = interaction.memberPermissions && interaction.member
-      .permissionsIn(targetChannel).has(PermissionFlagsBits.MentionEveryone);
-    const allowedMentions = canMentionAll
-      ? { parse: ['everyone', 'roles', 'users'] }
-      : {
-          parse: ['users'],
-          roles: [...new Set([...messageText.matchAll(/<@&(\d+)>/g)].map(m => m[1]))]
-            .filter(id => interaction.guild?.roles.cache.get(id)?.mentionable)
-            .slice(0, 100),
-        };
+    const allowedMentions = mentionsFor(interaction.member, targetChannel, messageText);
 
     let payload = { content: messageText, allowedMentions };
 

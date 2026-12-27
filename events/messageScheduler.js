@@ -28,7 +28,7 @@ async function tick(client) {
         await channel.send({
           content: m.content ?? undefined,
           embeds: m.embed ? [m.embed] : [],
-          allowedMentions: { parse: [] },
+          allowedMentions: m.allowed_mentions ?? { parse: [] },
         });
         await table().update({ status: 'sent' }).eq('id', id);
       } catch (err) {
