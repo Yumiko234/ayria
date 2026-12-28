@@ -26,7 +26,7 @@ module.exports = {
       .select('*')
       .eq('user_id', user.id)
       .eq('guild_id', interaction.guild.id)
-      .order('id', { ascending: true });
+      .order('id', { ascending: false }); // les 1000 plus récentes (limite Supabase)
 
     if (error) {
       console.error('Supabase (modlogs) :', error.message);
@@ -44,10 +44,10 @@ module.exports = {
     }
 
     // Chaque sanction sur deux lignes courtes pour que les mentions passent bien
-    const lines = rows.map(row => {
+    const lines = rows.reverse().map(row => {
       const timestamp = Math.floor(new Date(row.date).getTime() / 1000);
       const mod       = row.moderator_id ? `<@${row.moderator_id}>` : 'Automatique';
-      return `**[#${row.id}] \`${row.type}\`** — <t:${timestamp}:d> par ${mod}\n↳ ${row.raison}`;
+      return `**[#${row.id}] \`${row.type}\`** — <t:${timestamp}:d> par ${mod}\n↳ ${String(row.raison ?? '—').slice(0, 1000)}`;
     });
 
     // Discord limite la description à 4096 chars — on pagine si nécessaire
@@ -73,6 +73,10 @@ module.exports = {
         .setFooter({ text: `Utilisateur ID : ${user.id}` })
     );
 
-    await interaction.reply({ embeds: embeds.slice(0, 10) }); // max 10 embeds par message
+    // Limite Discord : 6000 caractères d'embeds par message, donc un embed par message.
+    // Au-delà de 5 messages, on garde les pages les plus récentes.
+    const [first, ...rest] = embeds.slice(-5);
+    await interaction.reply({ embeds: [first] });
+    for (const embed of rest) await interaction.followUp({ embeds: [embed] });
   },
 };

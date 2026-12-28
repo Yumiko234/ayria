@@ -52,6 +52,7 @@ const client = new Client({
     GatewayIntentBits.GuildModeration,
     GatewayIntentBits.GuildInvites, // 📨 suivi des invitations
     GatewayIntentBits.DirectMessages, // 📩 tickets par MP
+    GatewayIntentBits.GuildVoiceStates, // 🎙️ salons vocaux
   ],
   partials: [Partials.Channel, Partials.Message], // 📩 requis pour recevoir les MP (salons DM non mis en cache)
 });
